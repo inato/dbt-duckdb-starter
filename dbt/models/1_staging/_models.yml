@@ -1,0 +1,127 @@
+version: 2
+
+models:
+  - name: stg_sites
+    description: Staged research sites data from the raw sites seed.
+    columns:
+      - name: site_id
+        description: Unique identifier for the research site (e.g. si_0001).
+        tests:
+          - unique
+          - not_null
+      - name: siteName
+        description: Full name of the research center (e.g. "Smith LLC Research Center").
+        tests:
+          - not_null
+      - name: countryCode
+        description: ISO 3166-1 alpha-2 country code where the site operates (e.g. US, FR, DE).
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['AR','AU','BE','BR','CA','CL','CO','CZ','DE','DK','EG','ES','FR','GB','HU','IL','IN','IT','JP','KR','MX','NL','PH','PL','RU','SE','TH','TW','US','ZA']
+      - name: country_name
+        description: Full English name of the country where the site operates.
+        tests:
+          - not_null
+
+  - name: stg_sponsors
+    description: Staged sponsors data from the raw sponsors seed.
+    columns:
+      - name: sponsor_id
+        description: Unique identifier for the sponsor (e.g. sp_001).
+        tests:
+          - unique
+          - not_null
+      - name: sponsor_name
+        description: Display name of the pharmaceutical company sponsoring trials.
+        tests:
+          - not_null
+          - unique
+      - name: createdAt
+        description: Timestamp when the sponsor record was first created.
+        tests:
+          - not_null
+
+  - name: stg_trials
+    description: Staged clinical trials data from the raw trials seed.
+    columns:
+      - name: trial_id
+        description: Unique identifier for the clinical trial (e.g. tr_0001).
+        tests:
+          - unique
+          - not_null
+      - name: sponsor_id
+        description: Foreign key to the sponsor funding this trial.
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_sponsors')
+                field: sponsor_id
+      - name: trialName
+        description: Internal code name for the trial (e.g. Aspire-342).
+        tests:
+          - not_null
+          - unique
+      - name: indication
+        description: Medical condition or disease targeted by the trial.
+        tests:
+          - not_null
+      - name: phase
+        description: Clinical trial phase (Phase I, II, III, or IV).
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Phase I', 'Phase II', 'Phase III', 'Phase IV']
+      - name: status
+        description: Current recruitment status of the trial (recruiting, active, completed, suspended).
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['recruiting', 'active', 'completed', 'suspended']
+      - name: start_date
+        description: Date the trial began recruiting.
+        tests:
+          - not_null
+      - name: end_date
+        description: Planned or actual end date of the trial.
+        tests:
+          - not_null
+
+  - name: stg_patient_trial_matches
+    description: >
+      Staged patient-trial match records. Each row represents one patient
+      being matched to one trial at one site. The funnel timestamps track
+      progression through processed → reviewed → enrolled.
+    columns:
+      - name: patient_id
+        description: Identifier for the patient (e.g. pat_12345). Not globally unique — a patient can appear in multiple trials.
+        tests:
+          - not_null
+      - name: trial_id
+        description: Foreign key to the trial this patient was matched to.
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_trials')
+                field: trial_id
+      - name: site_id
+        description: Foreign key to the site where this match was processed.
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_sites')
+                field: site_id
+      - name: processedAt
+        description: Timestamp when the patient was first processed (matched) for this trial. Always populated.
+        tests:
+          - not_null
+      - name: reviewedAt
+        description: Timestamp when the match was reviewed by the site. Null if not yet reviewed.
+      - name: enrolledAt
+        description: Timestamp when the patient was enrolled in the trial. Null if not enrolled.
