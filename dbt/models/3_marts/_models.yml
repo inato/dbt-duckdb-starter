@@ -1,0 +1,287 @@
+version: 2
+
+models:
+  - name: dim_sites
+    description: >
+      Site dimension table. One row per research center.
+      Sites are located in one country and can participate in multiple trials.
+    columns:
+      - name: site_id
+        description: Primary key. Unique identifier for the research site (e.g. si_0001).
+        tests:
+          - unique
+          - not_null
+      - name: siteName
+        description: Full name of the research center (e.g. "Smith LLC Research Center").
+        tests:
+          - not_null
+          # - unique (removed: site names are not globally unique across countries)
+      - name: countryCode
+        description: ISO 3166-1 alpha-2 country code where the site operates (e.g. US, FR, DE).
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['AR','AU','BE','BR','CA','CL','CO','CZ','DE','DK','EG','ES','FR','GB','HU','IL','IN','IT','JP','KR','MX','NL','PH','PL','RU','SE','TH','TW','US','ZA']
+      - name: country_name
+        description: Full English name of the country where the site operates.
+        tests:
+          - not_null
+
+  - name: dim_sponsors
+    description: >
+      Sponsor dimension table. One row per pharmaceutical company
+      that funds clinical trials on the platform.
+    columns:
+      - name: sponsor_id
+        description: Primary key. Unique identifier for the sponsor (e.g. sp_001).
+        tests:
+          - unique
+          - not_null
+      - name: sponsor_name
+        description: Display name of the pharmaceutical company (e.g. Sanofi, Moderna).
+        tests:
+          - not_null
+          - unique
+      - name: createdAt
+        description: Timestamp when the sponsor record was first created.
+        tests:
+          - not_null
+
+  - name: fct_trials
+    description: >
+      Trials fact table. One row per clinical trial.
+      Links to sponsor dimension via sponsor_id.
+    columns:
+      - name: trial_id
+        description: Primary key. Unique identifier for the clinical trial (e.g. tr_0001).
+        tests:
+          - unique
+          - not_null
+      - name: sponsor_id
+        description: Foreign key to dim_sponsors. The pharmaceutical company funding this trial.
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_sponsors')
+                field: sponsor_id
+      - name: trialName
+        description: Internal code name for the trial (e.g. Aspire-342).
+        tests:
+          - not_null
+          - unique
+      - name: indication
+        description: Medical condition or disease targeted by the trial.
+        tests:
+          - not_null
+      - name: phase
+        description: Clinical trial phase (Phase I, II, III, or IV).
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Phase I', 'Phase II', 'Phase III', 'Phase IV']
+      - name: status
+        description: Current recruitment status of the trial (recruiting, active, completed, suspended).
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['recruiting', 'active', 'completed', 'suspended']
+      - name: start_date
+        description: Date the trial began recruiting.
+        tests:
+          - not_null
+      - name: end_date
+        description: Planned or actual end date of the trial.
+        tests:
+          - not_null
+
+  - name: fct_patient_trial_matches
+    description: >
+      Fact table of patient-trial matches. Each row represents one patient
+      being matched to one trial at one site. The funnel timestamps track
+      the patient's progression: processed → reviewed → enrolled.
+    columns:
+      - name: patient_id
+        description: Identifier for the patient (e.g. pat_12345). Not globally unique — a patient can appear in multiple trials.
+        tests:
+          - not_null
+      - name: trial_id
+        description: Foreign key to fct_trials. The trial this patient was matched to.
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('fct_trials')
+                field: trial_id
+      - name: site_id
+        description: Foreign key to dim_sites. The site where this match was processed.
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_sites')
+                field: site_id
+      - name: processedAt
+        description: Timestamp when the patient was first processed (matched) for this trial. Always populated.
+        tests:
+          - not_null
+      - name: reviewedAt
+        description: Timestamp when the match was reviewed by the site. Null if not yet reviewed.
+      - name: enrolledAt
+        description: Timestamp when the patient was enrolled in the trial. Null if not enrolled.
+
+  - name: mart_sponsor_performance
+    description: >
+      Performance datamart with granularity: sponsor x site x trial x patient.
+      Tracks each patient's journey through the enrollment funnel with flags
+      and timestamps for each stage (processed, reviewed, enrolled).
+    columns:
+      - name: sponsor_id
+        description: Primary key (part). Sponsor identifier
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_sponsors')
+                field: sponsor_id
+      - name: sponsor_name
+        description: Sponsor name
+        tests:
+          - not_null
+      - name: trial_id
+        description: Primary key (part). Trial identifier
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('fct_trials')
+                field: trial_id
+      - name: trialName
+        description: Trial name
+        tests:
+          - not_null
+      - name: site_id
+        description: Primary key (part). Site identifier
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_sites')
+                field: site_id
+      - name: siteName
+        description: Site name
+        tests:
+          - not_null
+      - name: country_name
+        description: Country name
+        tests:
+          - not_null
+      - name: countryCode
+        description: Country code
+        tests:
+          - not_null
+      - name: patient_id
+        description: Primary key (part). Patient identifier
+        tests:
+          - not_null
+      - name: funnel_stage
+        description: Patient stage in enrollment funnel
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['processed', 'reviewed', 'enrolled']
+      - name: reviewed_flag
+        description: Binary flag (0 or 1) for review stage
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+      - name: enrolled_flag
+        description: Binary flag (0 or 1) for enrollment stage
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+      - name: processedAt
+        description: Timestamp when patient was processed
+        tests:
+          - not_null
+      - name: reviewedAt
+        description: Timestamp when patient was reviewed (nullable)
+      - name: enrolledAt
+        description: Timestamp when patient was enrolled (nullable)
+
+  - name: mart_sponsor_performance_per_country
+    description: >
+      Aggregated performance metrics by sponsor and country.
+      Granularity: sponsor × country. 
+      Answers the question: "Which country has the highest enrollment rate per sponsor?"
+      
+      Key metrics:
+      - enrollment_rate_pct: Percentage of processed patients who were enrolled
+      - review_rate_pct: Percentage of processed patients who were reviewed
+      - avg_days_to_review: Average time from processing to review
+      - avg_days_to_enrollment: Average time from processing to enrollment
+    columns:
+      - name: sponsor_id
+        description: Sponsor identifier
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_sponsors')
+                field: sponsor_id
+      - name: sponsor_name
+        description: Sponsor name
+        tests:
+          - not_null
+      - name: country_name
+        description: Country name where enrollment occurred
+        tests:
+          - not_null
+      - name: total_patients_processed
+        description: Total number of patients processed in this country for this sponsor
+        tests:
+          - not_null
+      - name: total_patients_enrolled
+        description: Total number of patients successfully enrolled
+        tests:
+          - not_null
+      - name: total_patients_reviewed
+        description: Total number of patients reviewed
+        tests:
+          - not_null
+      - name: enrollment_rate_pct
+        description: >
+          Enrollment rate as percentage (enrolled patients / processed patients).
+          PRIMARY KPI - Higher is better. Range: 0-100.
+        tests:
+          - not_null
+      - name: review_rate_pct
+        description: >
+          Review rate as percentage (reviewed patients / processed patients).
+          Range: 0-100.
+        tests:
+          - not_null
+      - name: num_trials
+        description: Number of trials in this country for this sponsor
+        tests:
+          - not_null
+      - name: num_sites
+        description: Number of sites in this country for this sponsor
+        tests:
+          - not_null
+      - name: avg_days_to_review
+        description: Average number of days from processing to review
+      - name: avg_days_to_enrollment
+        description: Average number of days from processing to enrollment
+      - name: last_updated_at
+        description: Timestamp when the model was last refreshed
+        tests:
+          - not_null

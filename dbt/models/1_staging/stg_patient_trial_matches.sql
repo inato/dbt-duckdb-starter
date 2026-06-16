@@ -9,7 +9,11 @@ with source as (
   select
     patient_id
     , trial_id
-    , site_id
+    , case
+        when site_id is null then null
+        when upper(site_id) like 'SITE-%' then substr(site_id,6)
+        else site_id
+      end as site_id
     , processedAt
     , reviewedAt
     , enrolledAt

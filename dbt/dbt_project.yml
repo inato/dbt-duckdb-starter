@@ -11,3 +11,15 @@ test-paths: ["tests"]
 models:
   dbt_case_study:
     +materialized: table
+    
+    1_staging:
+      +materialized: view
+      +tags: ['staging']
+    
+    2_intermediate:
+      +materialized: table
+      +tags: ['intermediate']
+    
+    3_marts:
+      +materialized: table
+      +tags: ['marts']

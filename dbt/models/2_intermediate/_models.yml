@@ -1,0 +1,84 @@
+version: 2
+
+models:
+  - name: int_patient_enrollment_funnel
+    description: >
+      Intermediate model enriching patient-trial matches with dimension data.
+      Includes sponsor, trial, and site information with funnel stage tracking
+      (processed, reviewed, enrolled).
+    columns:
+      - name: patient_id
+        description: Patient identifier
+        tests:
+          - not_null
+      - name: sponsor_id
+        description: Sponsor identifier
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_sponsors')
+                field: sponsor_id
+      - name: sponsor_name
+        description: Sponsor name
+        tests:
+          - not_null
+      - name: trial_id
+        description: Trial identifier
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('fct_trials')
+                field: trial_id
+      - name: trialName
+        description: Trial name
+        tests:
+          - not_null
+      - name: site_id
+        description: Site identifier
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_sites')
+                field: site_id
+      - name: siteName
+        description: Site name
+        tests:
+          - not_null
+      - name: country_name
+        description: Country name
+        tests:
+          - not_null
+      - name: countryCode
+        description: Country code
+        tests:
+          - not_null
+      - name: processedAt
+        description: Timestamp when patient was processed
+        tests:
+          - not_null
+      - name: reviewedAt
+        description: Timestamp when patient was reviewed (may be null)
+      - name: enrolledAt
+        description: Timestamp when patient was enrolled (may be null)
+      - name: reviewed_flag
+        description: Binary flag indicating if patient was reviewed (0 or 1)
+        tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+      - name: enrolled_flag
+        description: Binary flag indicating if patient was enrolled (0 or 1)
+        tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+      - name: funnel_stage
+        description: Patient progression stage in the funnel
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['processed', 'reviewed', 'enrolled']
