@@ -10,10 +10,14 @@ with patient_matches as (
     , ptm.processedAt
     , ptm.reviewedAt
     , ptm.enrolledAt
-  from {{ ref('fct_patient_trial_matches') }} as ptm
-  -- Exclude records with chronological issues
-  where (ptm.enrolledAt is null or ptm.reviewedAt is null or ptm.enrolledAt >= ptm.reviewedAt)
-    and (ptm.reviewedAt is null or ptm.processedAt is null or ptm.reviewedAt >= ptm.processedAt)
+    from {{ ref('fct_patient_trial_matches') }} as ptm
+    -- Keep only chronologically consistent journeys:
+    -- processedAt <= reviewedAt <= enrolledAt.
+    -- A NULL timestamp means the stage was not reached → no constraint on that stage.
+    where coalesce(ptm.reviewedAt  >= ptm.processedAt, true)
+      and coalesce(ptm.enrolledAt  >= ptm.reviewedAt,  true)
+      and coalesce(ptm.enrolledAt  >= ptm.processedAt, true)
+
 ),
 
 trials as (
