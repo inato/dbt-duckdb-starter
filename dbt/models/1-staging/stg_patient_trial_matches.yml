@@ -7,15 +7,20 @@ models:
       being matched to one trial at one site. The funnel timestamps track
       progression through processed → reviewed → enrolled.
     columns:
+      - name: hybrid_key
+        description: Unique identifier for the patient-trial-site match (e.g. ptm_pat_12345_tr_0001_si_0001).
+        tests:
+          - not_null
+          - unique
       - name: patient_id
         description: Identifier for the patient (e.g. pat_12345). Not globally unique — a patient can appear in multiple trials.
       - name: trial_id
         description: Foreign key to the trial this patient was matched to.
       - name: site_id
         description: Foreign key to the site where this match was processed.
-      - name: processedAt
+      - name: processed_at
         description: Timestamp when the patient was first processed (matched) for this trial. Always populated.
-      - name: reviewedAt
+      - name: reviewed_at
         description: Timestamp when the match was reviewed by the site. Null if not yet reviewed.
-      - name: enrolledAt
+      - name: enrolled_at
         description: Timestamp when the patient was enrolled in the trial. Null if not enrolled.

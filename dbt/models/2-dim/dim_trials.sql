@@ -1,6 +1,6 @@
-with source as (
+with trials as (
 
-  select * from {{ ref('raw_trials') }}
+  select * from {{ ref('stg_trials') }}
 
 )
 
@@ -9,13 +9,13 @@ with source as (
   select
     trial_id
     , sponsor_id
-    , trialName
+    , trial_name
     , indication
     , phase
     , status
     , start_date
     , end_date
-  from source
+  from trials
 
 )
 
