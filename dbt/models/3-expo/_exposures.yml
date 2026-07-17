@@ -1,0 +1,16 @@
+version: 2
+
+exposures:
+  - name: sanofi_enrollment_funnel
+    type: analysis
+    maturity: medium
+    owner:
+      name: Product Manager
+      email: pm@example.com
+    description: "Exposure for Sanofi enrollment funnel by country, based on the exposure_sponsor_funnel model."
+    depends_on:
+      - ref('exposure_sponsor_funnel')
+      - ref('dim_sponsors')
+      - ref('dim_trials')
+      - ref('fct_patient_trial_matches')
+      - ref('dim_sites')

@@ -1,6 +1,7 @@
-with trials as (
+with source as (
 
-  select * from {{ ref('stg_trials') }}
+  select * from {{ ref('raw_trials') }}
+  where not ( {{ is_test_record(['trialName']) }} )
 
 )
 
@@ -9,13 +10,13 @@ with trials as (
   select
     trial_id
     , sponsor_id
-    , trialName
+    , trialName as trial_name
     , indication
     , phase
     , status
     , start_date
     , end_date
-  from trials
+  from source
 
 )
 

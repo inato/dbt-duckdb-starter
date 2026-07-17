@@ -1,6 +1,6 @@
 with matches as (
 
-  select * from {{ ref('raw_patient_trial_matches') }}
+  select * from {{ ref('stg_patient_trial_matches') }}
 
 )
 
@@ -10,9 +10,9 @@ with matches as (
     patient_id
     , trial_id
     , site_id
-    , processedAt
-    , reviewedAt
-    , enrolledAt
+    , processed_at
+    , reviewed_at
+    , enrolled_at
   from matches
 
 )
